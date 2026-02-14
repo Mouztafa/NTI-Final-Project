@@ -1,0 +1,1742 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <title>O-RAN 4.9 + 4.12 | Docs + Live Demo</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#020617;
+      --bg2:#050509;
+      --panel:rgba(20,22,31,.92);
+      --panelSolid:#0f172a;
+      --border:rgba(148,163,184,.14);
+      --border2:rgba(255,255,255,.10);
+
+      --primary:#3b82f6;
+      --success:#10b981;
+      --danger:#ef4444;
+      --warn:#f59e0b;
+
+      --text:#f1f5f9;
+      --muted:#94a3b8;
+
+      --font:'Inter',sans-serif;
+      --mono:'JetBrains Mono',monospace;
+
+      --r:16px;
+      --shadow:0 12px 30px rgba(0,0,0,.32);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:var(--font);
+      color:var(--text);
+      background:radial-gradient(circle at 50% 30%, #1e293b 0%, #020617 58%, #050509 100%);
+      overflow:hidden;
+    }
+
+    /* ===============================
+       APP SHELL (FIXED: no phantom footer row)
+       =============================== */
+    .app{
+      height:100%;
+      display:flex;
+      flex-direction:column;
+      overflow:hidden;
+    }
+
+    header{
+      height:64px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:0 16px;
+      background:rgba(15,23,42,.92);
+      border-bottom:1px solid var(--border2);
+      backdrop-filter: blur(12px);
+      z-index:20;
+      min-width:0;
+      flex:0 0 auto;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      min-width:0;
+      font-weight:900;
+      letter-spacing:.01em;
+    }
+    .brand .title{
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      font-size:15px;
+    }
+    .brand .title span{color:var(--primary)}
+
+    .hdr-actions{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-shrink:0;
+    }
+
+    .pill{
+      font-size:12px;
+      color:var(--muted);
+      padding:6px 10px;
+      border:1px solid var(--border2);
+      border-radius:999px;
+      background:rgba(255,255,255,.03);
+      white-space:nowrap;
+    }
+
+    .btn{
+      border:none;
+      border-radius:12px;
+      padding:10px 12px;
+      font-weight:900;
+      font-size:13px;
+      cursor:pointer;
+      color:#fff;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      user-select:none;
+      transition:transform .15s ease, opacity .15s ease;
+      background:linear-gradient(135deg, var(--primary), #2563eb);
+      box-shadow:0 4px 12px rgba(59,130,246,.28);
+    }
+    .btn:hover{transform:scale(1.02)}
+    .btn:active{transform:scale(.98)}
+    .btn:disabled{opacity:.55; cursor:not-allowed; transform:none}
+
+    .btn.secondary{
+      background:rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.10);
+      box-shadow:none;
+      color:var(--text);
+    }
+    .btn.danger{
+      background:linear-gradient(135deg, var(--danger), #dc2626);
+      box-shadow:0 4px 12px rgba(239,68,68,.22);
+    }
+    .btn.success{
+      background:linear-gradient(135deg, var(--success), #059669);
+      box-shadow:0 4px 12px rgba(16,185,129,.22);
+    }
+
+    /* ===============================
+       MAIN AREA: SIDEBAR + CONTENT
+       =============================== */
+    .main{
+      flex:1 1 auto;
+      display:grid;
+      grid-template-columns:300px 1fr;
+      min-height:0; /* critical */
+      overflow:hidden;
+    }
+
+    aside{
+      background:rgba(15,23,42,.55);
+      border-right:1px solid var(--border);
+      padding:14px;
+      overflow:auto;
+      min-height:0;
+      backdrop-filter: blur(10px);
+    }
+
+    .navTitle{
+      margin:10px 8px 8px;
+      font-size:11px;
+      letter-spacing:.14em;
+      text-transform:uppercase;
+      color:var(--muted);
+      font-weight:900;
+    }
+
+    .nav{
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+    }
+    .nav a{
+      text-decoration:none;
+      color:var(--muted);
+      padding:10px 12px;
+      border-radius:12px;
+      border-left:3px solid transparent;
+      font-weight:700;
+      transition:.15s ease;
+      font-size:14px;
+    }
+    .nav a:hover{background:rgba(255,255,255,.05); color:#fff}
+    .nav a.active{
+      background:rgba(59,130,246,.12);
+      color:var(--primary);
+      border-left-color:var(--primary);
+    }
+
+    .content{
+      min-height:0; /* critical */
+      overflow:hidden;
+      position:relative;
+    }
+
+    .page{
+      height:100%;
+      display:none;
+      min-height:0;
+      overflow:hidden;
+    }
+    .page.active{display:block}
+
+    /* ===============================
+       DOCS PAGE (FIX: remove extra bottom padding)
+       =============================== */
+    .docsScroll{
+      height:100%;
+      overflow:auto;
+      padding:22px 22px 24px; /* FIXED: no extra fake footer padding */
+      scroll-behavior:smooth;
+    }
+    .container{max-width:980px;margin:0 auto}
+    h1{margin:0 0 8px;font-size:30px}
+    .lead{margin:0 0 18px;color:var(--muted)}
+    h2{
+      margin:30px 0 14px;
+      font-size:22px;
+      border-bottom:1px solid var(--border);
+      padding-bottom:10px;
+    }
+    h3{margin:22px 0 10px; color:var(--primary)}
+    p{margin:0 0 14px; color:var(--muted); line-height:1.75}
+    ul{margin:0 0 16px; color:var(--muted)}
+    li{margin:0 0 8px}
+    code{font-family:var(--mono)}
+
+    .file-card{
+      background:rgba(15,23,42,.9);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px;
+      margin:12px 0;
+      display:flex;
+      gap:12px;
+      box-shadow:var(--shadow);
+    }
+    .file-icon{
+      width:44px;height:44px;
+      border-radius:12px;
+      display:flex;align-items:center;justify-content:center;
+      font-weight:900;
+      background:rgba(59,130,246,.14);
+      color:var(--primary);
+      flex-shrink:0;
+    }
+    .logic{
+      background:#000;
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px;
+      font-family:var(--mono);
+      font-size:12px;
+      color:#e2e8f0;
+      overflow:auto;
+      position:relative;
+      margin:14px 0;
+    }
+    .logic .tag{
+      position:absolute; top:0; right:0;
+      padding:4px 8px;
+      font-size:10px;
+      color:var(--muted);
+      border-left:1px solid var(--border);
+      border-bottom:1px solid var(--border);
+      background:rgba(255,255,255,.06);
+      border-bottom-left-radius:14px;
+    }
+
+    /* ===============================
+       DIAGRAM BOX (FIX: fill empty right space)
+       =============================== */
+    .diagram{
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.03);
+      border-radius:14px;
+      padding:14px;
+      margin:14px 0;
+      display:grid;
+      grid-template-columns: 1fr 220px; /* SVG + legend */
+      gap:14px;
+      align-items:center;
+    }
+    .diagram .svgWrap{
+      width:100%;
+      min-width:0;
+    }
+    .diagram svg{
+      width:100%;
+      height:auto;
+      display:block;
+    }
+    .diagram .legend{
+      border:1px solid rgba(255,255,255,.08);
+      background:rgba(15,23,42,.55);
+      border-radius:14px;
+      padding:12px;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.6;
+    }
+    .legend b{color:var(--text)}
+    .dotRow{display:flex; align-items:center; gap:8px; margin:8px 0}
+    .dot{width:10px;height:10px;border-radius:3px; display:inline-block}
+    .dBlue{background:rgba(59,130,246,.9)}
+    .dRed{background:rgba(239,68,68,.9)}
+    .dGreen{background:rgba(16,185,129,.9)}
+
+    /* ===============================
+       DEMO PAGE (FIX: right column stretches, logs fill)
+       =============================== */
+    .demoWrap{
+      height:100%;
+      overflow:auto;
+      padding:14px;
+    }
+
+    .demoGrid{
+      display:grid;
+      grid-template-columns: 2fr 1fr;
+      gap:14px;
+      align-items:stretch;     /* FIX */
+      min-height:calc(100vh - 64px - 28px); /* helps fill screen */
+    }
+
+    .stack{
+      display:grid;
+      gap:14px;
+      min-height:0;
+      align-content:start;
+    }
+
+    /* Left can stay content-based */
+    .stack.leftStack{
+      grid-auto-rows:min-content;
+    }
+
+    /* Right becomes auto/auto/1fr so logs fill remaining height */
+    .stack.rightStack{
+      grid-template-rows:auto auto 1fr; /* FIX */
+      min-height:0;
+    }
+
+    .panel{
+      background:var(--panel);
+      border:1px solid var(--border2);
+      border-radius:var(--r);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      display:grid;
+      grid-template-rows:auto 1fr;
+      min-height:0;
+    }
+    .panel-h{
+      padding:12px 14px;
+      border-bottom:1px solid var(--border2);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      background:rgba(255,255,255,.02);
+      font-weight:900;
+      font-size:12px;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+      min-width:0;
+    }
+    .panel-h .sub{
+      font-size:11px;
+      letter-spacing:0;
+      text-transform:none;
+      color:var(--muted);
+      font-weight:800;
+      white-space:nowrap;
+    }
+    .panel-c{
+      padding:14px;
+      min-height:0;
+      overflow:hidden;
+    }
+
+    /* KPI row */
+    .kpis{
+      display:grid;
+      grid-template-columns:repeat(3, 1fr);
+      gap:12px;
+    }
+    .kpi{
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,.03);
+      border-radius:14px;
+      padding:14px;
+      min-height:92px;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+    }
+    .kpi .label{
+      font-size:12px;
+      color:var(--muted);
+      font-weight:900;
+      text-transform:uppercase;
+      letter-spacing:.06em;
+    }
+    .kpi .value{
+      font-family:var(--mono);
+      font-size:22px;
+      font-weight:900;
+      margin-top:6px;
+    }
+    .badge{
+      align-self:flex-start;
+      padding:4px 8px;
+      border-radius:8px;
+      font-size:10px;
+      font-weight:900;
+      text-transform:uppercase;
+      letter-spacing:.06em;
+      margin-top:8px;
+      border:1px solid rgba(255,255,255,.10);
+    }
+    .ok{background:rgba(16,185,129,.18); color:#34d399}
+    .err{background:rgba(239,68,68,.18); color:#f87171}
+    .warn{background:rgba(245,158,11,.18); color:#fbbf24}
+
+    /* Topology */
+    .topoBox{
+      height:360px;
+      background:#000;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.08);
+      overflow:hidden;
+      position:relative;
+    }
+    #topoCanvas{
+      width:100%;
+      height:100%;
+      display:block;
+    }
+    .topoOverlay{
+      position:absolute;
+      top:12px;
+      left:50%;
+      transform:translateX(-50%);
+      background:rgba(0,0,0,.70);
+      border:1px solid var(--primary);
+      color:var(--primary);
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:900;
+      letter-spacing:.06em;
+      opacity:0;
+      transition:opacity .25s ease;
+      pointer-events:none;
+      white-space:nowrap;
+    }
+    .topoOverlay.on{opacity:1}
+
+    /* Controls */
+    .formGrid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+    }
+    .field label{
+      display:block;
+      font-size:11px;
+      color:var(--muted);
+      font-weight:900;
+      text-transform:uppercase;
+      letter-spacing:.06em;
+      margin-bottom:6px;
+    }
+    select, input[type="range"]{
+      width:100%;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,.04);
+      color:var(--text);
+      padding:10px 12px;
+      font-weight:800;
+    }
+    input[type="range"]{padding:10px 0}
+    .rangeMeta{
+      display:flex;
+      justify-content:space-between;
+      font-family:var(--mono);
+      font-size:12px;
+      color:var(--muted);
+      margin-top:6px;
+    }
+    .btnRow{
+      display:flex;
+      gap:10px;
+      margin-top:12px;
+    }
+    .btnRow .btn{flex:1}
+
+    .slices{
+      margin-top:14px;
+      display:grid;
+      gap:12px;
+    }
+    .sliceMeta{
+      display:flex;
+      justify-content:space-between;
+      font-size:12px;
+      font-weight:900;
+      color:var(--muted);
+      margin-bottom:6px;
+    }
+    .track{
+      height:10px;
+      background:#334155;
+      border-radius:999px;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,.06);
+    }
+    .fill{height:100%; transition:width .35s cubic-bezier(.4,0,.2,1)}
+
+    /* Chart */
+    .chartBox{height:220px}
+    .chartBox canvas{width:100%; height:100%}
+
+    /* Logs (FIX: fills remaining space in right column) */
+    .logBox{
+      height:100%;
+      background:var(--panelSolid);
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.08);
+      overflow:auto;
+      font-family:var(--mono);
+      font-size:11px;
+      color:#cbd5e1;
+      padding:12px;
+      min-height:260px;
+    }
+    .line{padding:4px 0; border-bottom:1px solid rgba(255,255,255,.05)}
+    .ts{color:#64748b; margin-right:8px}
+    .tag{
+      display:inline-block;
+      padding:2px 6px;
+      border-radius:8px;
+      margin-right:8px;
+      font-weight:900;
+      font-size:10px;
+      letter-spacing:.06em;
+    }
+    .tSYS{background:#334155;color:#fff}
+    .tE2{background:rgba(59,130,246,.18);color:#60a5fa}
+    .tRIC{background:rgba(245,158,11,.18);color:#fbbf24}
+    .tX{background:rgba(16,185,129,.18);color:#34d399}
+
+    /* ===============================
+       MOBILE TABS (FIX: position fixed, not reserving space on desktop)
+       =============================== */
+    footer{
+      display:none;
+      position:fixed;
+      left:0; right:0; bottom:0;
+      height:64px;
+      gap:10px;
+      padding:8px 10px;
+      background:rgba(15,23,42,.92);
+      border-top:1px solid var(--border2);
+      backdrop-filter: blur(12px);
+      z-index:25;
+    }
+    .tab{
+      flex:1;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,.04);
+      color:var(--muted);
+      font-weight:900;
+      cursor:pointer;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      font-size:12px;
+    }
+    .tab.active{
+      background:rgba(59,130,246,.16);
+      border-color:rgba(59,130,246,.45);
+      color:#fff;
+    }
+
+    /* ===============================
+       RESPONSIVE
+       =============================== */
+    @media (max-width: 1020px){
+      .main{grid-template-columns: 1fr;}
+      aside{display:none}
+      footer{display:flex}
+      header .pill{display:none}
+      /* make room so content isn't hidden behind fixed footer */
+      .docsScroll{padding-bottom:92px}
+      .demoWrap{padding-bottom:92px}
+    }
+
+    @media (max-width: 980px){
+      .demoGrid{grid-template-columns:1fr;}
+      .kpis{grid-template-columns:1fr;}
+      .topoBox{height:320px}
+      .diagram{grid-template-columns:1fr} /* legend stacks under svg */
+    }
+
+    @media (max-width: 520px){
+      header{padding:0 12px}
+      .btn.secondary{display:none}
+      .topoBox{height:280px}
+      .docsScroll{padding:16px 14px 92px}
+      .demoWrap{padding:12px 12px 92px}
+      .formGrid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+           stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary)">
+        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+      </svg>
+      <div class="title"><span>CIT Project</span> | O-RAN 4.9 + 4.12 Dashboard</div>
+    </div>
+
+    <div class="hdr-actions">
+      <div class="pill" id="modePill">Docs Mode</div>
+      <button class="btn secondary" id="btnReset">⟲ Reset</button>
+      <button class="btn danger" id="btnForce">⚡ Force Handle</button>
+      <button class="btn" id="btnPlay">▶ Play</button>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <div class="main">
+    <!-- SIDEBAR (desktop only) -->
+    <aside>
+      <div class="navTitle">Pages</div>
+      <div class="nav">
+        <a href="#" class="pageLink active" data-page="docsPage">Docs / White Paper</a>
+        <a href="#" class="pageLink" data-page="demoPage">Live Demo</a>
+      </div>
+
+      <div class="navTitle">Docs Navigation</div>
+      <div class="nav" id="docNav">
+        <a href="#overview" class="docLink active">1. Executive Summary</a>
+        <a href="#standards" class="docLink">2. O-RAN Standards</a>
+        <a href="#usecase49" class="docLink">3. Use Case 4.9 (SLA)</a>
+        <a href="#usecase412" class="docLink">4. Use Case 4.12 (NSSI)</a>
+        <a href="#solution" class="docLink">5. Technical Solution</a>
+        <a href="#Team" class="docLink">6. Team Members</a>
+      </div>
+
+      <div class="navTitle">Presenter Tip</div>
+      <div style="padding:0 8px 12px; color:var(--muted); font-size:13px; line-height:1.6">
+        Use <b>Docs</b> for story.<br/>
+        Use <b>Demo</b> for proof (KPI + logs + control).
+      </div>
+    </aside>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- DOCS PAGE -->
+      <section class="page active" id="docsPage">
+        <div class="docsScroll" id="docsScroll">
+          <div class="container">
+
+            <div style="margin-bottom:10px;color:var(--primary);font-weight:900;font-size:12px;letter-spacing:.14em;">
+              PROJECT WHITE PAPER
+            </div>
+            <h1>Intelligent Closed-Loop RAN Optimization</h1>
+            <p class="lead">O-RAN WG1 Use Cases: 4.9 Slice SLA Assurance + 4.12 NSSI Resource Optimization (ns-3 + E2 + xApp).</p>
+
+            <section id="overview">
+              <h2>1. Executive Summary</h2>
+              <p>
+                5G slicing supports eMBB, URLLC, and mMTC. Under dynamic traffic, static resource allocation causes SLA violations.
+                This project shows a Near-RT RIC xApp that monitors KPIs via E2 (E2SM-KPM) and rebalances resources to restore SLAs.
+              </p>
+            </section>
+
+            <section id="standards">
+              <h2>2. O-RAN Standards Used</h2>
+
+              <div class="file-card">
+                <div class="file-icon">WG1</div>
+                <div>
+                  <div style="font-weight:900;color:#fff">Use Cases Detailed Specification</div>
+                  <div style="font-size:12px;font-family:var(--mono);color:var(--muted);margin-top:4px;">
+                    O-RAN.WG1.TS.Use-Cases-Detailed-Specification-R004-v18.00.pdf
+                  </div>
+                  <p style="font-size:13px;margin-top:10px;">
+                    Defines behavior for <b>4.9</b> and <b>4.12</b> including monitoring KPIs and triggering resource reconfiguration.
+                  </p>
+                </div>
+              </div>
+
+              <div class="file-card">
+                <div class="file-icon">WG3</div>
+                <div>
+                  <div style="font-weight:900;color:#fff">E2SM-KPM (KPI Model)</div>
+                  <div style="font-size:12px;font-family:var(--mono);color:var(--muted);margin-top:4px;">
+                    O-RAN.WG3.E2SM-KPM-R003-v03.00.docx
+                  </div>
+                  <p style="font-size:13px;margin-top:10px;">
+                    KPI modeling for E2 indications and measurement concepts.
+                  </p>
+                </div>
+              </div>
+
+              <div class="file-card">
+                <div class="file-icon">E2</div>
+                <div>
+                  <div style="font-weight:900;color:#fff">E2AP (Procedures)</div>
+                  <div style="font-size:12px;font-family:var(--mono);color:var(--muted);margin-top:4px;">
+                    e2ap_RIC-E2AP-v100.pdf
+                  </div>
+                  <p style="font-size:13px;margin-top:10px;">
+                    xApp performs <b>RIC Subscription</b> (receive KPM) and <b>RIC Control</b> (apply actions).
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <section id="usecase49">
+              <h2>3. Use Case 4.9: Slice SLA Assurance</h2>
+              <p><b>Problem:</b> eMBB burst loads the cell → URLLC latency spikes → SLA breach.</p>
+
+              <!-- FIXED: diagram now fills container + legend -->
+              <div class="diagram">
+                <div class="svgWrap">
+                  <svg viewBox="0 0 720 120" preserveAspectRatio="xMidYMid meet">
+                    <defs>
+                      <marker id="arrow" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto">
+                        <path d="M0,0 L6,3 L0,6" fill="#64748b"/>
+                      </marker>
+                    </defs>
+
+                    <g transform="translate(60,30)">
+                      <rect x="0" y="0" width="160" height="50" rx="12" fill="#0b1220" stroke="#3b82f6" stroke-width="2"/>
+                      <text x="80" y="31" text-anchor="middle" fill="#fff" font-size="14" font-family="Inter" font-weight="700">Monitor KPM</text>
+                    </g>
+
+                    <path d="M220 55 L280 55" stroke="#64748b" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+                    <g transform="translate(280,30)">
+                      <rect x="0" y="0" width="190" height="50" rx="12" fill="#0b1220" stroke="#ef4444" stroke-width="2"/>
+                      <text x="95" y="31" text-anchor="middle" fill="#fff" font-size="14" font-family="Inter" font-weight="700">Detect SLA Breach</text>
+                    </g>
+
+                    <path d="M470 55 L530 55" stroke="#64748b" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+                    <g transform="translate(530,30)">
+                      <rect x="0" y="0" width="190" height="50" rx="12" fill="#0b1220" stroke="#10b981" stroke-width="2"/>
+                      <text x="95" y="31" text-anchor="middle" fill="#fff" font-size="14" font-family="Inter" font-weight="700">Reallocate Resources</text>
+                    </g>
+                  </svg>
+                </div>
+
+                <div class="legend">
+                  <div style="font-weight:900;color:#fff;margin-bottom:8px;">Flow Legend</div>
+                  <div class="dotRow"><span class="dot dBlue"></span> <b>Collection</b>: KPM Indications</div>
+                  <div class="dotRow"><span class="dot dRed"></span> <b>Decision</b>: confirm breach over time</div>
+                  <div class="dotRow"><span class="dot dGreen"></span> <b>Action</b>: RIC Control → PRB/weights</div>
+                  <div style="margin-top:10px;color:var(--muted)">
+                    This fills the “empty right side” and helps non-tech viewers.
+                  </div>
+                </div>
+              </div>
+
+              <ul>
+                <li><b>Input:</b> KPM Indications</li>
+                <li><b>Decision:</b> confirm breach over time</li>
+                <li><b>Action:</b> RIC Control → adjust PRB / weights</li>
+              </ul>
+            </section>
+
+            <section id="usecase412">
+              <h2>4. Use Case 4.12: NSSI Optimization</h2>
+              <p><b>Problem:</b> reserved slice resources can be wasted when demand is low.</p>
+              <div class="logic">
+                <div class="tag">PSEUDOCODE</div>
+                // Policy + Near-RT execution<br>
+                IF predicted_event == HIGH:<br>
+                &nbsp;&nbsp;embb_min = 60% ; mmtc_min = 5%<br>
+                ELSE:<br>
+                &nbsp;&nbsp;embb_min = 40%<br>
+                SEND policy_update via RIC Control
+              </div>
+              <p>In the Live Demo, switch to Use Case 4.12 to show “policy-style” optimization.</p>
+            </section>
+
+            <section id="solution">
+              <h2>5. Technical Solution</h2>
+              <ul>
+                <li><b>ns-3:</b> RAN simulation, traffic, contention</li>
+                <li><b>E2 Agent:</b> builds E2SM-KPM indications</li>
+                <li><b>xApp:</b> SLA check + reallocation via RIC Control</li>
+              </ul>
+            </section>
+
+            <section id="Team">
+  <h2>6. Our Team — 16 Members</h2>
+              <div style="
+                margin-bottom:20px;
+                padding:16px;
+                border-radius:16px;
+                border:2px solid rgba(16,185,129,.35);
+                background:linear-gradient(180deg, rgba(16,185,129,.12), rgba(15,23,42,.92));
+                ">
+                <div style="font-weight:900; color:#34d399; font-size:13px; letter-spacing:.08em; text-transform:uppercase; margin-bottom:10px;">
+                  🙏 Special Thanks
+                </div>
+                <div style="display:flex; align-items:center; gap:12px;">
+                  <div style="
+                  width:200px;height:200px;border-radius:12px;
+                  display:flex;align-items:center;justify-content:center;
+                  flex-shrink:0;
+                  ">
+                  <img src="images/Aya.jpg" alt="Aya Kamal" style="width:100%; height:100%; border-radius:12px; object-fit:cover;">
+                  </div>
+                  <div>
+                  <div style="font-weight:900; color:#fff; font-size:14px;">Aya Kamal</div>
+                  <div style="font-size:12px; color:var(--muted); margin-top:2px;">Instructor & Project Mentor</div>
+                  <div style="font-size:12px; color:#34d399; margin-top:6px; font-weight:800;">For guidance, expertise, and support throughout this project.</div>
+                  </div>
+                </div>
+                </div>
+  <p>
+    This project was delivered by a multidisciplinary team of <b>16 engineers</b> covering
+    <b>O-RAN architecture</b>, <b>ns-3 simulation</b>, <b>E2 (E2AP/E2SM-KPM)</b>, <b>xApp logic</b>,
+    and <b>interactive dashboard engineering</b>.
+  </p>
+
+  <div style="
+    margin-top:18px;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+    gap:14px;
+  ">
+
+  
+    <div class="team-card lead">
+      <div class="avatar" style="width:200px; height:200px;">
+        <img src="images/Moustafa.png" alt="Moustafa Magdy" style="width:100%; height:100%; object-fit:cover; border-radius:14px;">
+      </div>
+      <div class="name">Moustafa Magdy</div>
+      <div class="role">Project Lead • Integration & Follow-up</div>
+      <div class="tags">
+        <span class="tag">Architecture</span><span class="tag">E2</span><span class="tag">xApp</span> <span class="tag">ns-3</span> <span class="tag">Dashboard</span>
+      </div>
+    </div>
+
+  
+    <div class="team-card">
+      <div class="avatar" style="width:200px; height:200px;">
+        <img src="images/Adham.jpeg" alt="Adham Farag" style="width:100%; height:100%; object-fit:cover; border-radius:14px;">
+      </div>
+      <div class="name">Adham Farag</div>
+      <div class="role">RIC Control Actions • Resource Rebalancing Logic</div>
+      <div class="tags">
+        <span class="tag">Control</span><span class="tag">PRB</span><span class="tag">Scheduler</span>
+      </div>
+    </div>
+
+  
+    <div class="team-card">
+      <div class="avatar" style="width:200px; height:200px;">
+        <img src="images/alaa.jpg" alt="Alaa Ali" style="width:100%; height:100%; object-fit:cover; border-radius:14px;">
+      </div>
+      <div class="name">Alaa Ali</div>
+      <div class="role">ns-3 Scenario & Traffic Modeling</div>
+      <div class="tags">
+        <span class="tag">ns-3</span><span class="tag">Traffic</span><span class="tag">Validation</span>
+      </div>
+    </div>
+
+  
+    <div class="team-card">
+      <div class="avatar" style="width:200px; height:200px;">
+        <img src="images/Basmla.jpeg" alt="Basmla Yousef" style="width:100%; height:100%; object-fit:cover; border-radius:14px;">
+      </div>
+      <div class="name">Basmla Yousef</div>
+      <div class="role">Use Case 4.12 • NSSI Optimization Policy Rules</div>
+      <div class="tags">
+        <span class="tag">4.12</span><span class="tag">Policy</span><span class="tag">NSSI</span>
+      </div>
+    </div>
+
+  
+    <div class="team-card">
+      <div class="avatar" style="width:200px; height:200px;">
+        <img src="images/ahmed.jpg" alt="Ahmed Fathy" style="width:100%; height:100%; object-fit:cover; border-radius:14px;">
+      </div>
+      <div class="name">Ahmed Fathy</div>
+      <div class="role">E2SM-KPM Measurements & Reporting</div>
+      <div class="tags">
+        <span class="tag">E2SM-KPM</span><span class="tag">Indication</span><span class="tag">ASN</span>
+      </div>
+    </div>
+
+  
+    <div class="team-card">
+      <div class="avatar" style="width:200px; height:200px;">
+        <img src="images/Mohmed Ali.jpeg" alt="Mohamed Ali" style="width:100%; height:100%; object-fit:cover; border-radius:14px;">
+      </div>
+      <div class="name">Mohamed Ali</div>
+      <div class="role">Integration Support • Demo Scenarios & Controls</div>
+      <div class="tags">
+        <span class="tag">Integration</span><span class="tag">Scenarios</span><span class="tag">Controls</span>
+      </div>
+    </div>
+
+  
+    <div class="team-card">
+      <div class="avatar" style="width:200px; height:200px;">
+        <img src="images/Mariam.jpeg" alt="Mariam Fathy" style="width:100%; height:100%; object-fit:cover; border-radius:14px;">
+      </div>
+      <div class="name">Mariam Fathy</div>
+      <div class="role">Project Documentation • Specs Mapping (WG1/WG3)</div>
+      <div class="tags">
+        <span class="tag">WG1</span><span class="tag">WG3</span><span class="tag">Mapping</span>
+      </div>
+    </div>
+    
+  
+    <div class="team-card">
+      <div class="avatar" style="width:200px; height:200px;">
+        <img src="images/Sama.jpeg" alt="Samaa Maged" style="width:100%; height:100%; object-fit:cover; border-radius:14px;">
+      </div>
+      <div class="name">Samaa Maged</div>
+      <div class="role">Dashboard UX • Layout & Responsiveness</div>
+      <div class="tags">
+        <span class="tag">UI/UX</span><span class="tag">Mobile</span><span class="tag">Layout</span>
+      </div>
+    </div>
+
+  
+    <div class="team-card">
+      <div class="avatar" style="width:200px; height:200px;">
+        <img src="images/Azzam.jpeg" alt="Mohamed Azzam" style="width:100%; height:100%; object-fit:cover; border-radius:14px;">
+      </div>
+      <div class="name">Mohamed Azzam</div>
+      <div class="role">Optimization Strategy • Fairness vs SLA Protection</div>
+      <div class="tags">
+        <span class="tag">Optimizer</span><span class="tag">Fairness</span><span class="tag">Policy</span>
+      </div>
+    </div>
+
+
+  
+    <div class="team-card">
+      <div class="avatar" style="width:200px; height:200px;">
+        <img src="images/Nagi.jpeg" alt="Abdelrahman Nagi" style="width:100%; height:100%; object-fit:cover; border-radius:14px;">
+      </div>
+      <div class="name">Abdelrahman Nagi</div>
+      <div class="role">E2AP Procedures • Subscription / Control Flow</div>
+      <div class="tags">
+        <span class="tag">E2AP</span><span class="tag">Subscription</span><span class="tag">Control</span>
+      </div>
+    </div>
+
+  
+    <div class="team-card">
+      <div class="avatar" style="width:200px; height:200px;">
+        <img src="images/Do7a.jpeg" alt="Doha Saad" style="width:100%; height:100%; object-fit:cover; border-radius:14px;">
+      </div>
+      <div class="name">Doha Saad</div>
+      <div class="role">Topology Visualization • UE Behavior & Movement</div>
+      <div class="tags">
+        <span class="tag">Canvas</span><span class="tag">Topology</span><span class="tag">UEs</span>
+      </div>
+    </div>
+
+  
+    <div class="team-card">
+      <div class="avatar" style="width:200px; height:200px;">
+        <img src="images/Farah.jpg" alt="Farah Rajeh" style="width:100%; height:100%; object-fit:cover; border-radius:14px;">
+      </div>
+      <div class="name">Farah Rajeh</div>
+      <div class="role">KPI Aggregation • Time Window & Filtering Strategy</div>
+      <div class="tags">
+        <span class="tag">Aggregation</span><span class="tag">Filtering</span><span class="tag">SLA</span>
+      </div>
+    </div>
+
+  
+    <div class="team-card">
+      <div class="avatar" style="width:200px; height:200px;">
+        <img src="images/Sherouk.jpeg" alt="Sherouk Ragab" style="width:100%; height:100%; object-fit:cover; border-radius:14px;">
+      </div>
+      <div class="name">Sherouk Ragab</div>
+      <div class="role">Logs & Telemetry View • Demo Experience</div>
+      <div class="tags">
+        <span class="tag">Logs</span><span class="tag">Telemetry</span><span class="tag">Demo</span>
+      </div>
+    </div>
+
+
+    <div class="team-card">
+      <div class="avatar" style="width:200px; height:200px;">
+        <img src="images/female.png" alt="Alshaimaa Yousef" style="width:100%; height:100%; object-fit:cover; border-radius:14px;">
+      </div>
+      <div class="name">Alshaimaa Yousef</div>
+      <div class="role">KPI Design • SLA Threshold Mapping</div>
+      <div class="tags">
+        <span class="tag">KPIs</span><span class="tag">SLA</span><span class="tag">4.9</span>
+      </div>
+    </div>
+
+
+    <div class="team-card">
+      <div class="avatar" style="width:200px; height:200px;">
+        <img src="images/female.png" alt="Tasneem Ashraf" style="width:100%; height:100%; object-fit:cover; border-radius:14px;">
+      </div>
+      <div class="name">Tasneem Ashraf</div>
+      <div class="role">Testing • Scenario Verification & KPI Consistency</div>
+      <div class="tags">
+        <span class="tag">Testing</span><span class="tag">QA</span><span class="tag">KPIs</span>
+      </div>
+    </div>
+
+
+    <div class="team-card">
+      <div class="avatar" style="width:200px; height:200px;">
+        <img src="images/female.png" alt="Gehan Essam" style="width:100%; height:100%; object-fit:cover; border-radius:14px;">
+      </div>
+      <div class="name">Gehan Essam</div>
+      <div class="role">Docs & Storyline • Non-Tech Explanation Layer</div>
+      <div class="tags">
+        <span class="tag">Docs</span><span class="tag">Story</span><span class="tag">Presentation</span>
+      </div>
+    </div> 
+
+  </div>
+
+  <div style="
+    margin-top:22px;
+    padding:14px;
+    border-radius:14px;
+    border:1px solid rgba(255,255,255,.10);
+    background:rgba(15,23,42,.55);
+    color:var(--muted);
+    line-height:1.8;
+  ">
+    <b style="color:#fff;">Team Workstreams</b><br/>
+    • RAN Simulation (ns-3) & Traffic/Load Modeling<br/>
+    • E2 Agent KPI Reporting (E2SM-KPM) & E2AP Procedures<br/>
+    • xApp Decision Logic (4.9 SLA Assurance) & Policy Optimization (4.12 NSSI)<br/>
+    • Interactive Dashboard (Docs + Demo) + Testing & Validation
+  </div>
+
+  <style>
+    .team-card{
+      background:rgba(15,23,42,.9);
+      border:1px solid rgba(255,255,255,.10);
+      border-radius:16px;
+      padding:14px;
+      box-shadow:0 10px 22px rgba(0,0,0,.22);
+      transition:transform .15s ease, border-color .15s ease;
+      min-height:150px;
+    }
+    .team-card:hover{transform:translateY(-2px); border-color:rgba(59,130,246,.35)}
+    .team-card.lead{
+      border-color:rgba(59,130,246,.55);
+      background:linear-gradient(180deg, rgba(59,130,246,.16), rgba(15,23,42,.92));
+    }
+    .avatar{
+      width:54px;height:54px;border-radius:14px;
+      display:flex;align-items:center;justify-content:center;
+      font-weight:900;
+      letter-spacing:.04em;
+      background:rgba(59,130,246,.16);
+      color:var(--primary);
+      margin-bottom:10px;
+    }
+    .team-card.lead .avatar{
+      background:rgba(16,185,129,.16);
+      color:#34d399;
+    }
+    .name{font-weight:900; color:#fff; font-size:14px}
+    .role{margin-top:4px; font-size:12px; color:var(--muted); font-weight:800; line-height:1.55}
+    .tags{margin-top:10px; display:flex; flex-wrap:wrap; gap:6px}
+    .tag{
+      font-size:10px;
+      font-weight:900;
+      letter-spacing:.06em;
+      text-transform:uppercase;
+      color:rgba(255,255,255,.82);
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.08);
+      padding:4px 6px;
+      border-radius:999px;
+    }
+  </style>
+
+</section>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- DEMO PAGE -->
+      <section class="page" id="demoPage">
+        <div class="demoWrap">
+          <div class="demoGrid">
+
+            <!-- LEFT STACK -->
+            <div class="stack leftStack">
+              <div class="panel">
+                <div class="panel-h">
+                  <div>KPIs</div>
+                  <div class="sub">Live indicators (simulated)</div>
+                </div>
+                <div class="panel-c" style="overflow:visible">
+                  <div class="kpis">
+                    <div class="kpi">
+                      <div class="label">eMBB Throughput</div>
+                      <div class="value" style="color:var(--primary)"><span id="valEmbb">120</span> Mbps</div>
+                      <div class="badge ok" id="badgeEmbb">SLA MET</div>
+                    </div>
+                    <div class="kpi">
+                      <div class="label">URLLC Latency</div>
+                      <div class="value" style="color:var(--danger)"><span id="valUrllc">5</span> ms</div>
+                      <div class="badge ok" id="badgeUrllc">SLA MET</div>
+                    </div>
+                    <div class="kpi">
+                      <div class="label">Optimization Status</div>
+                      <div class="value" style="color:var(--success)" id="valStatus">IDLE</div>
+                      <div class="badge ok" id="badgeStatus">MONITORING</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-h">
+                  <div>Topology</div>
+                  <div class="sub">UEs: <span id="ueCountTxt" style="font-family:var(--mono)">30</span></div>
+                </div>
+                <div class="panel-c">
+                  <div class="topoBox" id="topoBox">
+                    <canvas id="topoCanvas"></canvas>
+                    <div class="topoOverlay" id="topoOverlay">SCENARIO ACTIVE</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT STACK (FIXED: logs fills remaining space) -->
+            <div class="stack rightStack">
+
+              <div class="panel">
+                <div class="panel-h">
+                  <div>xApp Controls</div>
+                  <div class="sub" id="logicMode">Standard_Fairness</div>
+                </div>
+                <div class="panel-c" style="overflow:auto">
+
+                  <div class="formGrid">
+                    <div class="field">
+                      <label>Use Case</label>
+                      <select id="caseSelect">
+                        <option value="49">4.9 — Slice SLA Assurance</option>
+                        <option value="412">4.12 — NSSI Optimization</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Scenario</label>
+                      <select id="scenarioSelect">
+                        <option value="congestion">Congestion & Recovery</option>
+                        <option value="idlewaste">Idle Waste → Reuse</option>
+                        <option value="eventpeak">Predicted Event Peak</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div style="height:12px"></div>
+
+                  <div class="field">
+                    <label>UEs (8 → 50)</label>
+                    <input type="range" id="ueRange" min="8" max="50" value="30"/>
+                    <div class="rangeMeta">
+                      <span>8</span>
+                      <span>Now: <b id="ueNow" style="color:#fff">30</b></span>
+                      <span>50</span>
+                    </div>
+                  </div>
+
+                  <div class="btnRow">
+                    <button class="btn secondary" id="btnApplyUEs">Apply UEs</button>
+                    <button class="btn success" id="btnOptimize">Optimize</button>
+                  </div>
+
+                  <div class="slices">
+                    <div>
+                      <div class="sliceMeta"><span style="color:var(--primary)">eMBB Share</span><span id="txtEmbb">50%</span></div>
+                      <div class="track"><div class="fill" id="barEmbb" style="width:50%; background:var(--primary)"></div></div>
+                    </div>
+                    <div>
+                      <div class="sliceMeta"><span style="color:var(--danger)">URLLC Share</span><span id="txtUrllc">30%</span></div>
+                      <div class="track"><div class="fill" id="barUrllc" style="width:30%; background:var(--danger)"></div></div>
+                    </div>
+                    <div>
+                      <div class="sliceMeta"><span style="color:var(--success)">mMTC Share</span><span id="txtMmtc">20%</span></div>
+                      <div class="track"><div class="fill" id="barMmtc" style="width:20%; background:var(--success)"></div></div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-h">
+                  <div>Cell Load</div>
+                  <div class="sub">Real-time chart</div>
+                </div>
+                <div class="panel-c">
+                  <div class="chartBox">
+                    <canvas id="chartLoad"></canvas>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-h">
+                  <div>E2 Logs</div>
+                  <div class="sub">Subscription / Indication / Control</div>
+                </div>
+                <div class="panel-c">
+                  <div class="logBox" id="logBox">
+                    <div class="line"><span class="ts">00:00:00</span><span class="tag tSYS">SYS</span>Dashboard ready.</div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- BOTTOM TABS (mobile) -->
+  <footer>
+    <button class="tab active" data-page="docsPage">📘 Docs</button>
+    <button class="tab" data-page="demoPage">🧪 Demo</button>
+  </footer>
+
+</div>
+
+<script>
+(() => {
+  const S = {
+    page: "docsPage",
+    caseMode: "49",
+    scenario: "congestion",
+    isDemo: false,
+    weights: { e:50, u:30, m:20 },
+    ues: [],
+    chart: null
+  };
+
+  const modePill = document.getElementById("modePill");
+  const docsPage = document.getElementById("docsPage");
+  const demoPage = document.getElementById("demoPage");
+
+  const pageLinks = document.querySelectorAll(".pageLink");
+  const tabs = document.querySelectorAll("footer .tab");
+
+  const docsScroll = document.getElementById("docsScroll");
+  const docLinks = document.querySelectorAll(".docLink");
+  const docSections = [...docsScroll.querySelectorAll("section[id]")];
+
+  const btnPlay = document.getElementById("btnPlay");
+  const btnReset = document.getElementById("btnReset");
+  const btnForce = document.getElementById("btnForce");
+
+  const caseSelect = document.getElementById("caseSelect");
+  const scenarioSelect = document.getElementById("scenarioSelect");
+  const logicMode = document.getElementById("logicMode");
+
+  const ueRange = document.getElementById("ueRange");
+  const ueNow = document.getElementById("ueNow");
+  const ueCountTxt = document.getElementById("ueCountTxt");
+  const btnApplyUEs = document.getElementById("btnApplyUEs");
+  const btnOptimize = document.getElementById("btnOptimize");
+
+  const valEmbb = document.getElementById("valEmbb");
+  const valUrllc = document.getElementById("valUrllc");
+  const valStatus = document.getElementById("valStatus");
+  const badgeEmbb = document.getElementById("badgeEmbb");
+  const badgeUrllc = document.getElementById("badgeUrllc");
+  const badgeStatus = document.getElementById("badgeStatus");
+
+  const barEmbb = document.getElementById("barEmbb");
+  const barUrllc = document.getElementById("barUrllc");
+  const barMmtc = document.getElementById("barMmtc");
+  const txtEmbb = document.getElementById("txtEmbb");
+  const txtUrllc = document.getElementById("txtUrllc");
+  const txtMmtc = document.getElementById("txtMmtc");
+
+  const logBox = document.getElementById("logBox");
+
+  const topoBox = document.getElementById("topoBox");
+  const topoOverlay = document.getElementById("topoOverlay");
+  const canvas = document.getElementById("topoCanvas");
+  const ctx = canvas.getContext("2d");
+
+  /* ===============================
+     PAGE SWITCH
+     =============================== */
+  function setPage(id){
+    S.page = id;
+    docsPage.classList.toggle("active", id === "docsPage");
+    demoPage.classList.toggle("active", id === "demoPage");
+
+    modePill.textContent = (id === "docsPage") ? "Docs Mode" : "Demo Mode";
+
+    pageLinks.forEach(a => a.classList.toggle("active", a.dataset.page === id));
+    tabs.forEach(t => t.classList.toggle("active", t.dataset.page === id));
+
+    if(id === "demoPage"){
+      setTimeout(() => { resizeCanvas(); if(S.chart) S.chart.resize(); }, 50);
+    }
+  }
+
+  pageLinks.forEach(a => a.addEventListener("click", (e) => {
+    e.preventDefault();
+    setPage(a.dataset.page);
+  }));
+  tabs.forEach(t => t.addEventListener("click", () => setPage(t.dataset.page)));
+
+  /* ===============================
+     DOCS SCROLLSPY
+     =============================== */
+  function updateScrollSpy(){
+    if(!docsPage.classList.contains("active")) return;
+    const st = docsScroll.scrollTop;
+    let cur = docSections[0]?.id || "";
+    for(const s of docSections){
+      if(st >= s.offsetTop - 160) cur = s.id;
+    }
+    docLinks.forEach(l => l.classList.toggle("active", l.getAttribute("href") === ("#" + cur)));
+  }
+  docsScroll.addEventListener("scroll", updateScrollSpy);
+
+  /* ===============================
+     LOGGING
+     =============================== */
+  function log(tag, msg){
+    const t = new Date().toLocaleTimeString("en-US",{hour12:false});
+    const cls = tag==="SYS" ? "tSYS" : tag==="E2" ? "tE2" : tag==="RIC" ? "tRIC" : "tX";
+    logBox.insertAdjacentHTML("afterbegin",
+      `<div class="line"><span class="ts">${t}</span><span class="tag ${cls}">${tag}</span>${msg}</div>`
+    );
+  }
+
+  /* ===============================
+     CANVAS
+     =============================== */
+  function resizeCanvas(){
+    const dpr = window.devicePixelRatio || 1;
+    const w = topoBox.clientWidth;
+    const h = topoBox.clientHeight;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+
+  window.addEventListener("resize", () => {
+    resizeCanvas();
+    if(S.chart) S.chart.resize();
+  });
+
+  function spawnUEs(n){
+    S.ues = [];
+    const types = ["e","u","m"];
+    const colors = { e:"#3b82f6", u:"#ef4444", m:"#10b981" };
+    const w = topoBox.clientWidth, h = topoBox.clientHeight;
+
+    for(let i=0;i<n;i++){
+      const type = types[Math.floor(Math.random()*3)];
+      const speed = type==="u" ? 2.0 : 0.7;
+      S.ues.push({
+        x: Math.random()*w,
+        y: Math.random()*h,
+        vx:(Math.random()-0.5)*speed,
+        vy:(Math.random()-0.5)*speed,
+        type,
+        color: colors[type]
+      });
+    }
+    ueCountTxt.textContent = String(n);
+  }
+
+  function updatePhysics(){
+    const w = topoBox.clientWidth, h = topoBox.clientHeight;
+    for(const u of S.ues){
+      u.x += u.vx; u.y += u.vy;
+
+      if(u.x<0){u.x=0;u.vx*=-1}
+      if(u.x>w){u.x=w;u.vx*=-1}
+      if(u.y<0){u.y=0;u.vy*=-1}
+      if(u.y>h){u.y=h;u.vy*=-1}
+
+      if(S.isDemo && S.scenario==="congestion" && u.type==="e"){
+        u.x += (w/2 - u.x)*0.008;
+        u.y += (h/2 - u.y)*0.008;
+      }
+    }
+  }
+
+  function draw(){
+    const w = topoBox.clientWidth, h = topoBox.clientHeight;
+    ctx.clearRect(0,0,w,h);
+
+    ctx.fillStyle = "rgba(59,130,246,0.05)";
+    ctx.strokeStyle = "rgba(59,130,246,0.22)";
+    ctx.beginPath();
+    ctx.moveTo(0, h/2);
+    ctx.arc(0, h/2, w*0.85, -0.35, 0.35);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    ctx.beginPath();
+    ctx.arc(26, h/2, 6, 0, Math.PI*2);
+    ctx.fill();
+
+    for(const u of S.ues){
+      ctx.fillStyle = u.color;
+      ctx.beginPath();
+      ctx.arc(u.x, u.y, 3.6, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  function tick(){
+    updatePhysics();
+    draw();
+    requestAnimationFrame(tick);
+  }
+
+  /* ===============================
+     CHART
+     =============================== */
+  function initChart(){
+    const c = document.getElementById("chartLoad").getContext("2d");
+    S.chart = new Chart(c,{
+      type:"line",
+      data:{
+        labels:Array(24).fill(""),
+        datasets:[{
+          data:Array(24).fill(40),
+          borderColor:"#3b82f6",
+          backgroundColor:"rgba(59,130,246,0.12)",
+          tension:.35,
+          pointRadius:0,
+          fill:true
+        }]
+      },
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        animation:false,
+        scales:{
+          x:{display:false},
+          y:{min:0,max:100,grid:{color:"rgba(255,255,255,0.06)"}}
+        }
+      }
+    });
+  }
+
+  function chartPush(v){
+    const d = S.chart.data.datasets[0].data;
+    d.push(Math.max(0, Math.min(100, v)));
+    d.shift();
+    S.chart.update();
+  }
+
+  /* ===============================
+     KPI MODEL
+     =============================== */
+  function setBadge(el, text, type){
+    el.textContent = text;
+    el.className = "badge " + (type==="ok" ? "ok" : type==="err" ? "err" : "warn");
+  }
+  function setStatus(text, type){
+    valStatus.textContent = text;
+    valStatus.style.color = type==="ok" ? "#34d399" : type==="err" ? "#f87171" : "#fbbf24";
+    setBadge(badgeStatus, type==="ok" ? "OPTIMIZED" : type==="err" ? "BREACH" : "MONITORING", type);
+  }
+
+  function updateSlices(e,u,m){
+    const sum = e+u+m;
+    if(sum !== 100){
+      e = Math.round((e/sum)*100);
+      u = Math.round((u/sum)*100);
+      m = 100 - e - u;
+    }
+    S.weights = {e,u,m};
+
+    barEmbb.style.width = e + "%";
+    barUrllc.style.width = u + "%";
+    barMmtc.style.width = m + "%";
+    txtEmbb.textContent = e + "%";
+    txtUrllc.textContent = u + "%";
+    txtMmtc.textContent = m + "%";
+  }
+
+  function computeLoad(){
+    const ue = S.ues.length || 1;
+    const base = 18 + ue*1.6;
+    const surge = (S.isDemo && S.scenario==="congestion") ? 18 : 0;
+    return Math.max(10, Math.min(100, base + surge));
+  }
+
+  function computeKPIs(){
+    const load = computeLoad();
+    const {e,u} = S.weights;
+
+    const thp = Math.max(5, Math.min(130, (1.4*e) - (0.7*(load-40)) + (S.caseMode==="412"?6:0)));
+    const lat = Math.max(2, Math.min(60, 50 - (1.0*u) + (0.55*(load-40)) + (S.caseMode==="412"?2:0)));
+
+    return { load: Math.round(load), thp: Math.round(thp), lat: Math.round(lat) };
+  }
+
+  function refreshUI(){
+    const {load, thp, lat} = computeKPIs();
+    valEmbb.textContent = String(thp);
+    valUrllc.textContent = String(lat);
+
+    const embbOk = thp >= 60;
+    const urllcOk = lat <= 10;
+
+    setBadge(badgeEmbb, embbOk ? "SLA MET" : "CONGESTED", embbOk ? "ok" : "warn");
+    setBadge(badgeUrllc, urllcOk ? "SLA MET" : "SLA FAILED", urllcOk ? "ok" : "err");
+
+    if(embbOk && urllcOk) setStatus("STABLE", "ok");
+    else if(!urllcOk) setStatus("CRITICAL", "err");
+    else setStatus("DEGRADED", "warn");
+
+    chartPush(load);
+  }
+
+  /* ===============================
+     ACTIONS
+     =============================== */
+  function showOverlay(text, color){
+    topoOverlay.textContent = text;
+    topoOverlay.style.borderColor = color;
+    topoOverlay.style.color = color;
+    topoOverlay.classList.add("on");
+    setTimeout(()=>topoOverlay.classList.remove("on"), 1800);
+  }
+
+  function optimize(){
+    if(S.caseMode === "49"){
+      const {lat} = computeKPIs();
+      if(lat > 10){
+        log("RIC","xApp: SLA breach → shift to URLLC (+10).");
+        const e = Math.max(15, S.weights.e - 10);
+        const u = Math.min(75, S.weights.u + 10);
+        updateSlices(e,u,100-e-u);
+        logicMode.textContent = "SLA_Protection_Mode";
+        logicMode.style.color = "#34d399";
+        showOverlay("🤖 xAPP ACTION: PROTECT URLLC", "#10b981");
+        log("E2","RIC CONTROL REQUEST (weights update).");
+      } else {
+        log("RIC","xApp: SLA OK → keep split.");
+      }
+    } else {
+      log("RIC","Policy: NSSI optimization applied.");
+      let e=45,u=35,m=20;
+      if(S.scenario==="eventpeak"){ e=60; u=30; m=10; }
+      if(S.scenario==="idlewaste"){ e=50; u=35; m=15; }
+      updateSlices(e,u,m);
+      logicMode.textContent = "Policy_Optimization_Mode";
+      logicMode.style.color = "#fbbf24";
+      showOverlay("📈 POLICY UPDATE APPLIED", "#f59e0b");
+      log("E2","RIC CONTROL REQUEST (policy update).");
+    }
+    setTimeout(refreshUI, 200);
+  }
+
+  function forceHandle(){
+    log("SYS","Force Handle triggered.");
+    showOverlay("⚡ FORCING RECOVERY", "#ef4444");
+    let steps = 0;
+    const t = setInterval(() => {
+      steps++;
+      const {thp, lat} = computeKPIs();
+      const embbOk = thp >= 60;
+      const urllcOk = lat <= 10;
+
+      if(embbOk && urllcOk){
+        clearInterval(t);
+        log("RIC",`Recovery complete in ${steps} steps.`);
+        setStatus("OPTIMIZED","ok");
+        return;
+      }
+
+      let {e,u,m} = S.weights;
+      if(!urllcOk){
+        u = Math.min(75, u + 10);
+        e = Math.max(15, e - 8);
+        m = 100 - e - u;
+        log("RIC","Force: increase URLLC share.");
+      } else if(!embbOk){
+        e = Math.min(65, e + 10);
+        u = Math.max(20, u - 7);
+        m = 100 - e - u;
+        log("RIC","Force: increase eMBB share.");
+      }
+      updateSlices(e,u,m);
+      log("E2","RIC CONTROL REQUEST (forced).");
+      refreshUI();
+
+      if(steps >= 8){
+        clearInterval(t);
+        log("SYS","Force stopped (max steps).");
+        setStatus("LIMITED","warn");
+      }
+    }, 650);
+  }
+
+  function resetAll(){
+    log("SYS","Reset dashboard.");
+    S.isDemo = false;
+    updateSlices(50,30,20);
+    logicMode.textContent = "Standard_Fairness";
+    logicMode.style.color = "#fbbf24";
+
+    if(S.chart){
+      S.chart.data.datasets[0].data = Array(24).fill(40);
+      S.chart.update();
+    }
+
+    spawnUEs(Number(ueRange.value));
+    refreshUI();
+  }
+
+  async function play(){
+    setPage("demoPage");
+    btnPlay.disabled = true;
+    S.isDemo = true;
+
+    log("SYS", `Starting ${S.caseMode==="49"?"Use Case 4.9":"Use Case 4.12"} scenario (${S.scenario}).`);
+    showOverlay("✅ BASELINE", "#3b82f6");
+    updateSlices(50,30,20);
+    refreshUI();
+
+    setTimeout(() => {
+      log("E2","KPM INDICATION: Change detected.");
+      if(S.scenario==="congestion") showOverlay("⚠️ TRAFFIC SURGE", "#ef4444");
+      if(S.scenario==="idlewaste") showOverlay("🧊 IDLE WASTE", "#f59e0b");
+      if(S.scenario==="eventpeak") showOverlay("📣 EVENT PEAK", "#f59e0b");
+      refreshUI();
+    }, 1800);
+
+    setTimeout(() => {
+      log("RIC","xApp: analysis + decision.");
+      setStatus("OPTIMIZING…","warn");
+    }, 3600);
+
+    setTimeout(() => {
+      log("E2","Sending RIC CONTROL REQUEST.");
+      optimize();
+    }, 5200);
+
+    setTimeout(() => {
+      refreshUI();
+      log("SYS","Scenario complete. Monitoring continues.");
+      S.isDemo = false;
+      btnPlay.disabled = false;
+    }, 7600);
+  }
+
+  /* ===============================
+     WIRING
+     =============================== */
+  caseSelect.addEventListener("change", () => {
+    S.caseMode = caseSelect.value;
+    log("SYS", `Use case: ${S.caseMode==="49"?"4.9 (SLA)":"4.12 (NSSI)"}`);
+    logicMode.textContent = (S.caseMode==="49") ? "Standard_Fairness" : "Policy_Optimization_Mode";
+    logicMode.style.color = "#fbbf24";
+    refreshUI();
+  });
+
+  scenarioSelect.addEventListener("change", () => {
+    S.scenario = scenarioSelect.value;
+    log("SYS", `Scenario set: ${S.scenario}`);
+    refreshUI();
+  });
+
+  ueRange.addEventListener("input", () => { ueNow.textContent = ueRange.value; });
+
+  btnApplyUEs.addEventListener("click", () => {
+    spawnUEs(Number(ueRange.value));
+    log("SYS", `UE count applied: ${ueRange.value}`);
+    refreshUI();
+  });
+
+  btnOptimize.addEventListener("click", optimize);
+  btnForce.addEventListener("click", forceHandle);
+  btnReset.addEventListener("click", resetAll);
+  btnPlay.addEventListener("click", play);
+
+  docLinks.forEach(l => l.addEventListener("click", () => setPage("docsPage")));
+
+  /* ===============================
+     INIT
+     =============================== */
+  function init(){
+    setPage("docsPage");
+    resizeCanvas();
+    initChart();
+    spawnUEs(Number(ueRange.value));
+    refreshUI();
+    tick();
+    updateScrollSpy();
+  }
+  init();
+
+})();
+</script>
+</body>
+</html>
